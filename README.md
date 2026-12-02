@@ -88,7 +88,7 @@ MaxSessions 10
 
 # 5. 日志与信息提示
 SyslogFacility AUTHPRIV
-LogLevel VERBOSE           # 记录更详细的日志（包含指纹），方便排查攻击
+LogLevel DEBUG1            # 记录密钥交换及加密算法协商过程，用于安全验证
 PrintMotd no               # 不显示系统默认消息
 PrintLastLog yes           # 还是建议保留，方便你监控上次登录是否异常
 DebianBanner no            # 隐藏 Debian 特有的版本后缀，减少信息泄露
@@ -104,8 +104,8 @@ Subsystem sftp /usr/lib/openssh/sftp-server
 # 8. 默认环境
 AcceptEnv LANG LC_* COLORTERM NO_COLOR
 EOF
-
 ```
+
 重启SSH服务
 ```bash
 sudo systemctl restart sshd
@@ -145,4 +145,84 @@ echo "# test" >> ~/.ssh/authorized_keys
 8.卸载qemu-guest-agent 并阻止自动安装（可选）
 ```bash
 sudo apt purge -y qemu-guest-agent && sudo apt-mark hold qemu-guest-agent
+```
+
+9.检查语法及有效配置
+```bash
+sshd -T | grep -E '^(loglevel|kexalgorithms|ciphers|macs) '
+```
+预期输出
+```bash
+ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com
+macs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
+kexalgorithms mlkem768x25519-sha256
+loglevel DEBUG
+```
+
+10.实时监控日志
+```bash
+journalctl -u ssh.service -f -n 0 -o cat
+```
+建立新的SSH连接
+观察原会话窗口是否出现
+```bash
+debug1: kex: algorithm: mlkem768x25519-sha256
+```
+
+11.恢复常用SSH配置
+```bash
+cat << 'EOF' | sudo tee /etc/ssh/sshd_config
+# ==========================================================
+# Optimized sshd_config for Debian VPS
+# ==========================================================
+
+# 1. 基础网络设置
+Port 12783
+AddressFamily inet         # 强制使用 IPv4 (如果不用 IPv6，可提升部分环境下的解析速度)
+ListenAddress 0.0.0.0
+
+# 2. 认证加固
+LoginGraceTime 30s         # 缩短认证超时
+PermitRootLogin prohibit-password
+StrictModes yes
+MaxAuthTries 3             # 设为 3 比较稳健，防止多个 SSH Key 轮询失败
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AuthenticationMethods publickey # 显式要求必须公钥认证
+
+# 3. 连接稳定性 (防止连接断开)
+TCPKeepAlive yes
+ClientAliveInterval 60     # 每 60 秒发送一次心跳
+ClientAliveCountMax 3      # 连续 3 次无响应才断开
+
+# 4. 访问限制与转发
+X11Forwarding no           # 除非有 GUI 需求，否则设为 no
+AllowTcpForwarding yes     # 允许隧道转发（对于内网穿透等场景有用）
+PermitTTY yes
+MaxSessions 10
+
+# 5. 日志与信息提示
+SyslogFacility AUTHPRIV
+LogLevel VERBOSE           # 记录更详细的日志（包含指纹），方便排查攻击
+PrintMotd no               # 不显示系统默认消息
+PrintLastLog yes           # 还是建议保留，方便你监控上次登录是否异常
+DebianBanner no            # 隐藏 Debian 特有的版本后缀，减少信息泄露
+
+# 6. 算法性能优化
+KexAlgorithms mlkem768x25519-sha256  # 仅允许 ML-KEM 混合后量子密钥交换，禁止传统算法回退
+#KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com  # 允许所有当前支持的混合后量子密钥交换算法
+#KexAlgorithms curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group-exchange-sha256  # 仅允许传统强算法，兼容旧版客户端
+
+# 7. 子系统设置
+Subsystem sftp /usr/lib/openssh/sftp-server
+
+# 8. 默认环境
+AcceptEnv LANG LC_* COLORTERM NO_COLOR
+EOF
+```
+
+12.重启SSH服务
+```bash
+sshd -t && systemctl reload ssh
 ```
