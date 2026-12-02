@@ -27,11 +27,15 @@ bash reinstall.sh debian 13 --password MyNewPass123
 bash reinstall.sh windows --image-name "windows 2022" --iso "https://software-download.microsoft.com/download/pr/Windows_Server_2022_English.iso" --password MyWinPass2022 --allow-ping --rdp-port 3389
 ```
 
-3.使用新的SSH密码进入系统然后运行一次更新
+3.使用新的SSH密码进入系统然后运行一次更新并且设置UTF-8
 ```bash
 apt update &&
 apt install -y sudo &&
 apt upgrade -y &&
+update-locale LANG=C.UTF-8 &&
+unset LC_ALL LC_CTYPE &&
+export LANG=C.UTF-8 &&
+locale charmap &&
 reboot
 ```
 
