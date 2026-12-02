@@ -53,7 +53,7 @@ chmod 600 ~/.ssh/authorized_keys
 ```
 
 6.禁用密码登陆
-编辑配置文件
+编辑配置文件（临时测试使用）
 ```bash
 cat << 'EOF' | sudo tee /etc/ssh/sshd_config
 # ==========================================================
