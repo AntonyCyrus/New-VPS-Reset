@@ -40,6 +40,15 @@ DebianBanner no            # 隐藏 Debian 特有的版本后缀，减少信息�
 KexAlgorithms mlkem768x25519-sha256  # 仅允许 ML-KEM 混合后量子密钥交换，禁止传统算法回退
 #KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com  # 允许所有当前支持的混合后量子密钥交换算法
 #KexAlgorithms curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group-exchange-sha256  # 仅允许传统强算法，兼容旧版客户端
+Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com  # 仅允许 256 位密钥的认证加密算法
+MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com  # 仅允许 SHA-2 系列先加密后认证算法（AEAD 模式下不使用）
+RekeyLimit 256M 10m  # 每传输 256 MiB 数据或经过 10 分钟重新进行密钥交换（以先达到的条件为准）
+PubkeyAcceptedAlgorithms ssh-ed25519  # 仅允许 Ed25519 用户公钥身份认证
+#PubkeyAcceptedAlgorithms ssh-ed25519,ssh-mldsa44-ed25519  # 同时允许传统签名和后量子混合签名（预留）
+#PubkeyAcceptedAlgorithms ssh-mldsa44-ed25519  # 仅允许后量子混合签名身份认证（预留）
+HostKeyAlgorithms ssh-ed25519  # 仅允许 Ed25519 服务端主机身份认证
+#HostKeyAlgorithms ssh-ed25519,ssh-mldsa44-ed25519  # 同时允许传统主机签名和后量子混合主机签名（预留）
+#HostKeyAlgorithms ssh-mldsa44-ed25519  # 仅允许后量子混合主机签名（预留）
 
 # 7. 子系统设置
 Subsystem sftp /usr/lib/openssh/sftp-server
