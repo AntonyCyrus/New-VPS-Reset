@@ -434,3 +434,16 @@ EOF
 ```bash
 sshd -t && systemctl reload ssh
 ```
+
+13.给sshd_config上锁
+```bash
+chattr +i /etc/ssh/sshd_config
+```
+验证是否锁定成功
+```bash
+lsattr /etc/ssh/sshd_config
+```
+预期类似
+```bash
+----i---------e------- /etc/ssh/sshd_config
+```
